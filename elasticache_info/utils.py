@@ -60,7 +60,9 @@ def get_openssl_version(version_info: Optional[Sequence[int]] = None) -> Tuple[i
     """Return the (major, minor, patch) of the OpenSSL linked to the Python ssl module.
 
     Since OpenSSL 3.0, ssl.OPENSSL_VERSION_INFO is (major, minor, 0, patch, status),
-    for example 3.5.10 is (3, 5, 0, 10, 0). So the patch number is at index 3.
+    for example 3.5.10 is (3, 5, 0, 10, 0), so the patch number is at index 3.
+    Before 3.0 it is (major, minor, fix, patch_letter, status), for example
+    1.1.1w is (1, 1, 1, 23, 15), so the patch number is at index 2.
 
     Args:
         version_info: Version tuple to parse. Defaults to ssl.OPENSSL_VERSION_INFO.
@@ -69,7 +71,9 @@ def get_openssl_version(version_info: Optional[Sequence[int]] = None) -> Tuple[i
         Tuple of (major, minor, patch)
     """
     info = ssl.OPENSSL_VERSION_INFO if version_info is None else version_info
-    return (info[0], info[1], info[3])
+    if info[0] >= 3:
+        return (info[0], info[1], info[3])
+    return (info[0], info[1], info[2])
 
 
 def check_openssl_version(
@@ -90,7 +94,7 @@ def check_openssl_version(
     text = ssl.OPENSSL_VERSION if version_text is None else version_text
     minimum = ".".join(str(n) for n in MIN_OPENSSL_VERSION)
     return (
-        f"Python 連結的 OpenSSL 版本（{text}）低於資安要求的 {minimum}。"
+        f"Python 連結的 SSL 函式庫版本（{text}）低於資安要求的 OpenSSL {minimum}。"
         "請改用 .python-version 指定的 uv 管理 Python。"
     )
 

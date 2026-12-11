@@ -32,7 +32,7 @@ def test_openssl_version_meets_minimum():
     [
         ((3, 5, 0, 10, 0), (3, 5, 10)),  # OpenSSL 3.5.10
         ((4, 1, 0, 1, 0), (4, 1, 1)),  # OpenSSL 4.1.1
-        ((1, 1, 1, 23, 15), (1, 1, 23)),  # OpenSSL 1.1.1w
+        ((1, 1, 1, 23, 15), (1, 1, 1)),  # OpenSSL 1.1.1w（23 是字母 w，不是 patch）
     ],
 )
 def test_get_openssl_version_parses_tuple(version_info, expected):
@@ -49,6 +49,11 @@ def test_get_openssl_version_parses_tuple(version_info, expected):
 )
 def test_check_openssl_version_ok(version_info):
     assert check_openssl_version(version_info, "OpenSSL x") is None
+
+
+def test_check_openssl_version_default_uses_ssl_module():
+    """不帶參數時檢查實際連結的 OpenSSL；baseline 測試已要求它符合，所以不應有警告。"""
+    assert check_openssl_version() is None
 
 
 @pytest.mark.parametrize(
@@ -79,8 +84,11 @@ def test_cli_warns_and_continues_when_openssl_too_old(mock_check, mock_client_cl
     result = CliRunner().invoke(app, ["-r", "us-east-1"])
 
     assert result.exit_code == 0
-    assert "警告" in result.output
-    assert "OpenSSL 版本過舊 [test]" in result.output
+    # Rich 輸出到 stdout，訊息中的 [test] 必須經過 escape 才會完整顯示
+    assert "警告：OpenSSL 版本過舊 [test]" in result.stdout
+    # logger 輸出到 stderr
+    assert "WARNING - OpenSSL 版本過舊 [test]" in result.stderr
+    mock_check.assert_called_once_with()
     mock_client.get_elasticache_info.assert_called_once()
 
 
@@ -96,3 +104,6 @@ def test_cli_no_warning_when_openssl_ok(mock_check, mock_client_cls):
 
     assert result.exit_code == 0
     assert "警告" not in result.output
+    assert "WARNING" not in result.output
+    mock_check.assert_called_once_with()
+    mock_client.get_elasticache_info.assert_called_once()
