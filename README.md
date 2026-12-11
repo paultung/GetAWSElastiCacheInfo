@@ -18,7 +18,10 @@ A CLI tool to query and export AWS ElastiCache cluster information with support 
 
 ### Prerequisites
 
-- Python 3.8 or higher
+- Python 3.8 or higher (the package itself)
+- OpenSSL 3.5.10 or higher in the Python interpreter (security requirement).
+  `.python-version` pins the uv-managed CPython `3.14.10`, which bundles OpenSSL 3.5.10.
+  Run `uv python install 3.14.10` if uv cannot find it (older uv versions may need `uv self update` first).
 - Valid AWS credentials (via AWS CLI or environment variables)
 - Appropriate IAM permissions: `elasticache:Describe*`
 
@@ -206,24 +209,24 @@ us-east-1,Memcached,memcached-001,cache.t3.medium,1.6.17,0,3
 ### Running Tests
 
 ```bash
-# Run all tests
-uv run pytest
+# Run all tests (dev tools are in the `dev` extra)
+uv run --extra dev pytest
 
 # Run with coverage (requires pytest-cov)
-uv run pytest --cov=elasticache_info --cov-report=html
+uv run --extra dev pytest --cov=elasticache_info --cov-report=html
 
 # Run specific test file
-uv run pytest tests/test_field_formatter.py
+uv run --extra dev pytest tests/test_field_formatter.py
 ```
 
 ### Code Formatting
 
 ```bash
 # Format code with black
-black elasticache_info tests
+uv run --extra dev black elasticache_info tests
 
 # Lint with ruff
-ruff check elasticache_info tests
+uv run --extra dev ruff check elasticache_info tests
 ```
 
 ## Architecture
@@ -281,7 +284,10 @@ Apache-2.0 license
 
 ### 前置需求
 
-- Python 3.8 或更高版本
+- Python 3.8 或更高版本（套件本身）
+- Python 直譯器的 OpenSSL 必須不低於 3.5.10（資安要求）。
+  `.python-version` 固定為 uv 管理的 CPython `3.14.10`，內建 OpenSSL 3.5.10。
+  uv 找不到時，執行 `uv python install 3.14.10`（舊版 uv 可能要先 `uv self update`）。
 - 有效的 AWS 認證（透過 AWS CLI 或環境變數）
 - 適當的 IAM 權限：`elasticache:Describe*`
 
@@ -470,23 +476,23 @@ us-east-1,Memcached,memcached-001,cache.t3.medium,1.6.17,0,3
 
 ```bash
 # 執行所有測試
-uv run pytest
+uv run --extra dev pytest
 
 # 執行測試並產生覆蓋率報告（需要 pytest-cov）
-uv run pytest --cov=elasticache_info --cov-report=html
+uv run --extra dev pytest --cov=elasticache_info --cov-report=html
 
 # 執行特定測試檔案
-uv run pytest tests/test_field_formatter.py
+uv run --extra dev pytest tests/test_field_formatter.py
 ```
 
 ### 程式碼格式化
 
 ```bash
 # 使用 black 格式化程式碼
-black elasticache_info tests
+uv run --extra dev black elasticache_info tests
 
 # 使用 ruff 檢查程式碼
-ruff check elasticache_info tests
+uv run --extra dev ruff check elasticache_info tests
 ```
 
 ## 架構

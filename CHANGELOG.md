@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- Pin the Python interpreter to uv-managed CPython 3.14.10 (`.python-version`), which bundles OpenSSL 3.5.10, to meet the minimum OpenSSL 3.5.10 requirement
+- Remove the unused `moto` dev dependency, so `cryptography` and its bundled OpenSSL are no longer in `uv.lock`
+- Add `tests/test_openssl_baseline.py` to fail when the interpreter's OpenSSL is older than 3.5.10
+
 ### Added
 - Cross-region automatic query for Global Datastore members
 - Progress indicator for multi-region queries

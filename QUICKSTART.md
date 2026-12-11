@@ -67,11 +67,11 @@ uv run get-aws-ec-info -r us-east-1 -v
 ## 執行測試
 
 ```bash
-# 執行所有測試
-uv run pytest
+# 執行所有測試（測試工具在 dev extra 中）
+uv run --extra dev pytest
 
 # 執行特定測試
-uv run pytest tests/test_field_formatter.py -v
+uv run --extra dev pytest tests/test_field_formatter.py -v
 ```
 
 ## 為什麼使用 uv run？
@@ -169,10 +169,10 @@ uv run get-aws-ec-info -r us-east-1 -v
 
 ```bash
 # Run all tests
-uv run pytest
+uv run --extra dev pytest
 
 # Run specific test
-uv run pytest tests/test_field_formatter.py -v
+uv run --extra dev pytest tests/test_field_formatter.py -v
 ```
 
 ## Why use uv run?
