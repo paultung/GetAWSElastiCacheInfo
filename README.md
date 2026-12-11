@@ -18,7 +18,12 @@ A CLI tool to query and export AWS ElastiCache cluster information with support 
 
 ### Prerequisites
 
-- Python 3.8 or higher
+- Python 3.8 or higher (the package itself)
+- OpenSSL 3.5.10 or higher in the Python interpreter (security requirement).
+  `.python-version` pins CPython `3.14.10`. The uv-managed 3.14.10 build from python-build-standalone 20261201 bundles OpenSSL 3.5.10;
+  the earlier 20261026 build bundles OpenSSL 3.5.9, and a system Python of the same version can link an older OpenSSL. Check the interpreter with
+  `uv run python -c "import ssl; print(ssl.OPENSSL_VERSION)"`; `tests/test_openssl_baseline.py` also fails when OpenSSL is older than 3.5.10.
+  If uv cannot find Python 3.14.10, upgrade uv first (`uv self update`, or reinstall uv with its installer or your package manager), then run `uv python install 3.14.10`.
 - Valid AWS credentials (via AWS CLI or environment variables)
 - Appropriate IAM permissions: `elasticache:Describe*`
 
@@ -37,6 +42,8 @@ cd GetAWSElastiCacheInfo
 ```
 
 ### Install with pip (Alternative)
+
+> **OpenSSL requirement:** pip does not read `.python-version`. Make sure your Python links OpenSSL 3.5.10 or higher before you install: `python -c "import ssl; print(ssl.OPENSSL_VERSION)"`. The macOS system Python (`/usr/bin/python3`) uses LibreSSL and does not meet this requirement.
 
 ```bash
 pip install -e .
@@ -206,24 +213,24 @@ us-east-1,Memcached,memcached-001,cache.t3.medium,1.6.17,0,3
 ### Running Tests
 
 ```bash
-# Run all tests
-uv run pytest
+# Run all tests (dev tools are in the `dev` extra)
+uv run --extra dev pytest
 
 # Run with coverage (requires pytest-cov)
-uv run pytest --cov=elasticache_info --cov-report=html
+uv run --extra dev pytest --cov=elasticache_info --cov-report=html
 
 # Run specific test file
-uv run pytest tests/test_field_formatter.py
+uv run --extra dev pytest tests/test_field_formatter.py
 ```
 
 ### Code Formatting
 
 ```bash
 # Format code with black
-black elasticache_info tests
+uv run --extra dev black elasticache_info tests
 
 # Lint with ruff
-ruff check elasticache_info tests
+uv run --extra dev ruff check elasticache_info tests
 ```
 
 ## Architecture
@@ -281,7 +288,12 @@ Apache-2.0 license
 
 ### 前置需求
 
-- Python 3.8 或更高版本
+- Python 3.8 或更高版本（套件本身）
+- Python 直譯器的 OpenSSL 必須不低於 3.5.10（資安要求）。
+  `.python-version` 固定為 CPython `3.14.10`。python-build-standalone 20261201 的 uv 管理 build 內建 OpenSSL 3.5.10；
+  較早的 20261026 build 內建 OpenSSL 3.5.9，同版本的系統 Python 也可能連結較舊的 OpenSSL。請用
+  `uv run python -c "import ssl; print(ssl.OPENSSL_VERSION)"` 確認；OpenSSL 低於 3.5.10 時，`tests/test_openssl_baseline.py` 也會失敗。
+  uv 找不到 Python 3.14.10 時，先升級 uv（`uv self update`，或用安裝程式、套件管理工具重新安裝 uv），再執行 `uv python install 3.14.10`。
 - 有效的 AWS 認證（透過 AWS CLI 或環境變數）
 - 適當的 IAM 權限：`elasticache:Describe*`
 
@@ -300,6 +312,8 @@ cd GetAWSElastiCacheInfo
 ```
 
 ### 使用 pip 安裝（替代方案）
+
+> **OpenSSL 需求：** pip 不會讀取 `.python-version`。安裝前請先確認你的 Python 連結的 OpenSSL 不低於 3.5.10：`python -c "import ssl; print(ssl.OPENSSL_VERSION)"`。macOS 系統內建的 Python（`/usr/bin/python3`）使用 LibreSSL，不符合這個要求。
 
 ```bash
 pip install -e .
@@ -470,23 +484,23 @@ us-east-1,Memcached,memcached-001,cache.t3.medium,1.6.17,0,3
 
 ```bash
 # 執行所有測試
-uv run pytest
+uv run --extra dev pytest
 
 # 執行測試並產生覆蓋率報告（需要 pytest-cov）
-uv run pytest --cov=elasticache_info --cov-report=html
+uv run --extra dev pytest --cov=elasticache_info --cov-report=html
 
 # 執行特定測試檔案
-uv run pytest tests/test_field_formatter.py
+uv run --extra dev pytest tests/test_field_formatter.py
 ```
 
 ### 程式碼格式化
 
 ```bash
 # 使用 black 格式化程式碼
-black elasticache_info tests
+uv run --extra dev black elasticache_info tests
 
 # 使用 ruff 檢查程式碼
-ruff check elasticache_info tests
+uv run --extra dev ruff check elasticache_info tests
 ```
 
 ## 架構

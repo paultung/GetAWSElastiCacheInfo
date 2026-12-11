@@ -67,11 +67,11 @@ uv run get-aws-ec-info -r us-east-1 -v
 ## 執行測試
 
 ```bash
-# 執行所有測試
-uv run pytest
+# 執行所有測試（測試工具在 dev extra 中）
+uv run --extra dev pytest
 
 # 執行特定測試
-uv run pytest tests/test_field_formatter.py -v
+uv run --extra dev pytest tests/test_field_formatter.py -v
 ```
 
 ## 為什麼使用 uv run？
@@ -84,6 +84,8 @@ uv run pytest tests/test_field_formatter.py -v
 ## 傳統方式（可選）
 
 如果你偏好傳統的 pip 方式：
+
+> **OpenSSL 需求：** pip 不會讀取 `.python-version`。安裝前請先確認你的 Python 連結的 OpenSSL 不低於 3.5.10：`python -c "import ssl; print(ssl.OPENSSL_VERSION)"`。macOS 系統內建的 Python（`/usr/bin/python3`）使用 LibreSSL，不符合這個要求。
 
 ```bash
 # 建立虛擬環境
@@ -169,10 +171,10 @@ uv run get-aws-ec-info -r us-east-1 -v
 
 ```bash
 # Run all tests
-uv run pytest
+uv run --extra dev pytest
 
 # Run specific test
-uv run pytest tests/test_field_formatter.py -v
+uv run --extra dev pytest tests/test_field_formatter.py -v
 ```
 
 ## Why use uv run?
@@ -185,6 +187,8 @@ uv run pytest tests/test_field_formatter.py -v
 ## Traditional Way (Optional)
 
 If you prefer the traditional pip approach:
+
+> **OpenSSL requirement:** pip does not read `.python-version`. Make sure your Python links OpenSSL 3.5.10 or higher before you install: `python -c "import ssl; print(ssl.OPENSSL_VERSION)"`. The macOS system Python (`/usr/bin/python3`) uses LibreSSL and does not meet this requirement.
 
 ```bash
 # Create virtual environment
