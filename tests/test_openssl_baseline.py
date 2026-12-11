@@ -5,10 +5,12 @@ boto3 透過 urllib3 使用 Python 內建的 ssl 模組，OpenSSL 版本由 Pyth
 可能連結較舊的 OpenSSL），所以用這個測試確認實際連結的 OpenSSL。
 """
 
+import logging
 import ssl
 from unittest.mock import MagicMock, patch
 
 import pytest
+from rich.console import Console
 from typer.testing import CliRunner
 
 from elasticache_info.cli import app
@@ -56,6 +58,20 @@ def test_check_openssl_version_default_uses_ssl_module():
     assert check_openssl_version() is None
 
 
+def test_check_openssl_version_default_warns_when_ssl_module_too_old():
+    """不帶參數時必須讀取 ssl 模組的值：模組回報舊版本時要回傳警告。"""
+    with patch("elasticache_info.utils.ssl") as mock_ssl:
+        mock_ssl.OPENSSL_VERSION_INFO = (3, 5, 0, 5, 0)
+        mock_ssl.OPENSSL_VERSION = "OpenSSL 3.5.5 27 Jan 2026"
+        message = check_openssl_version()
+    assert message is not None
+    assert "OpenSSL 3.5.5 27 Jan 2026" in message
+
+
+# cli.console 在模組載入時就依 COLUMNS 決定寬度，測試時換成固定寬度，避免折行讓字串比對失敗
+_WIDE_CONSOLE = Console(width=200)
+
+
 @pytest.mark.parametrize(
     "version_info, version_text",
     [
@@ -72,26 +88,32 @@ def test_check_openssl_version_too_old(version_info, version_text):
     assert "3.5.10" in message
 
 
+@patch("elasticache_info.cli.console", _WIDE_CONSOLE)
 @patch("elasticache_info.cli.ElastiCacheClient")
 @patch("elasticache_info.cli.check_openssl_version")
-def test_cli_warns_and_continues_when_openssl_too_old(mock_check, mock_client_cls):
+def test_cli_warns_and_continues_when_openssl_too_old(mock_check, mock_client_cls, caplog):
     """OpenSSL 過舊時 CLI 顯示警告，但仍然繼續查詢。"""
     mock_check.return_value = "OpenSSL 版本過舊 [test]"
     mock_client = MagicMock()
     mock_client.get_elasticache_info.return_value = []
     mock_client_cls.return_value = mock_client
 
-    result = CliRunner().invoke(app, ["-r", "us-east-1"])
+    with caplog.at_level(logging.WARNING, logger="elasticache_info"):
+        result = CliRunner().invoke(app, ["-r", "us-east-1"])
 
     assert result.exit_code == 0
-    # Rich 輸出到 stdout，訊息中的 [test] 必須經過 escape 才會完整顯示
-    assert "警告：OpenSSL 版本過舊 [test]" in result.stdout
-    # logger 輸出到 stderr
-    assert "WARNING - OpenSSL 版本過舊 [test]" in result.stderr
+    # Rich 的輸出：訊息中的 [test] 必須經過 escape 才會完整顯示
+    assert "警告：OpenSSL 版本過舊 [test]" in result.output
+    # logger 的輸出（用 caplog 檢查，Click 8.1 與 8.2+ 都適用）
+    assert any(
+        r.levelno == logging.WARNING and r.getMessage() == "OpenSSL 版本過舊 [test]"
+        for r in caplog.records
+    )
     mock_check.assert_called_once_with()
     mock_client.get_elasticache_info.assert_called_once()
 
 
+@patch("elasticache_info.cli.console", _WIDE_CONSOLE)
 @patch("elasticache_info.cli.ElastiCacheClient")
 @patch("elasticache_info.cli.check_openssl_version")
 def test_cli_no_warning_when_openssl_ok(mock_check, mock_client_cls):
