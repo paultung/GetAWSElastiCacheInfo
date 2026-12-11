@@ -68,8 +68,9 @@ def test_check_openssl_version_default_warns_when_ssl_module_too_old():
     assert "OpenSSL 3.5.5 27 Jan 2026" in message
 
 
-# cli.console 在模組載入時就依 COLUMNS 決定寬度，測試時換成固定寬度，避免折行讓字串比對失敗
-_WIDE_CONSOLE = Console(width=200)
+# cli.console 在模組載入時就依 COLUMNS 決定寬度，測試時換成固定寬度、不輸出顏色的 Console，
+# 避免折行或 FORCE_COLOR 產生的 ANSI 色碼讓字串比對失敗
+_WIDE_CONSOLE = Console(width=200, color_system=None)
 
 
 @pytest.mark.parametrize(
