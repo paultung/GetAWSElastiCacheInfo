@@ -3,8 +3,9 @@
 import fnmatch
 import logging
 import os
+import ssl
 from pathlib import Path
-from typing import List
+from typing import List, Optional, Sequence, Tuple
 
 
 # Valid field names (CLI parameter format with hyphens)
@@ -50,6 +51,48 @@ FIELD_MAPPING = {
     "auto-upgrade": "auto_upgrade",
     "backup": "backup",
 }
+
+# Minimum OpenSSL version required by the security report
+MIN_OPENSSL_VERSION = (3, 5, 10)
+
+
+def get_openssl_version(version_info: Optional[Sequence[int]] = None) -> Tuple[int, int, int]:
+    """Return the (major, minor, patch) of the OpenSSL linked to the Python ssl module.
+
+    Since OpenSSL 3.0, ssl.OPENSSL_VERSION_INFO is (major, minor, 0, patch, status),
+    for example 3.5.10 is (3, 5, 0, 10, 0). So the patch number is at index 3.
+
+    Args:
+        version_info: Version tuple to parse. Defaults to ssl.OPENSSL_VERSION_INFO.
+
+    Returns:
+        Tuple of (major, minor, patch)
+    """
+    info = ssl.OPENSSL_VERSION_INFO if version_info is None else version_info
+    return (info[0], info[1], info[3])
+
+
+def check_openssl_version(
+    version_info: Optional[Sequence[int]] = None,
+    version_text: Optional[str] = None,
+) -> Optional[str]:
+    """Check that the linked OpenSSL meets MIN_OPENSSL_VERSION.
+
+    Args:
+        version_info: Version tuple to check. Defaults to ssl.OPENSSL_VERSION_INFO.
+        version_text: Version text for the message. Defaults to ssl.OPENSSL_VERSION.
+
+    Returns:
+        A warning message if the version is too old, otherwise None
+    """
+    if get_openssl_version(version_info) >= MIN_OPENSSL_VERSION:
+        return None
+    text = ssl.OPENSSL_VERSION if version_text is None else version_text
+    minimum = ".".join(str(n) for n in MIN_OPENSSL_VERSION)
+    return (
+        f"Python 連結的 OpenSSL 版本（{text}）低於資安要求的 {minimum}。"
+        "請改用 .python-version 指定的 uv 管理 Python。"
+    )
 
 
 def match_wildcard(pattern: str, text: str) -> bool:

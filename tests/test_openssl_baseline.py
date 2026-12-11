@@ -6,17 +6,93 @@ boto3 透過 urllib3 使用 Python 內建的 ssl 模組，OpenSSL 版本由 Pyth
 """
 
 import ssl
+from unittest.mock import MagicMock, patch
 
-MIN_OPENSSL_VERSION = (3, 5, 10)
+import pytest
+from typer.testing import CliRunner
+
+from elasticache_info.cli import app
+from elasticache_info.utils import (
+    MIN_OPENSSL_VERSION,
+    check_openssl_version,
+    get_openssl_version,
+)
 
 
 def test_openssl_version_meets_minimum():
     """ssl 模組連結的 OpenSSL 版本必須不低於 MIN_OPENSSL_VERSION。"""
-    # OpenSSL 3.0 起 OPENSSL_VERSION_INFO 為 (major, minor, 0, patch, status)，
-    # 例如 3.5.10 是 (3, 5, 0, 10, 0)，所以取索引 0、1、3。
-    info = ssl.OPENSSL_VERSION_INFO
-    actual = (info[0], info[1], info[3])
-    assert actual >= MIN_OPENSSL_VERSION, (
+    assert get_openssl_version() >= MIN_OPENSSL_VERSION, (
         f"OpenSSL 版本過舊：{ssl.OPENSSL_VERSION}，"
         f"需要不低於 {'.'.join(map(str, MIN_OPENSSL_VERSION))}"
     )
+
+
+@pytest.mark.parametrize(
+    "version_info, expected",
+    [
+        ((3, 5, 0, 10, 0), (3, 5, 10)),  # OpenSSL 3.5.10
+        ((4, 1, 0, 1, 0), (4, 1, 1)),  # OpenSSL 4.1.1
+        ((1, 1, 1, 23, 15), (1, 1, 23)),  # OpenSSL 1.1.1w
+    ],
+)
+def test_get_openssl_version_parses_tuple(version_info, expected):
+    assert get_openssl_version(version_info) == expected
+
+
+@pytest.mark.parametrize(
+    "version_info",
+    [
+        (3, 5, 0, 10, 0),  # 3.5.10：剛好符合
+        (3, 6, 0, 0, 0),  # 3.6.0
+        (4, 1, 0, 1, 0),  # 4.1.1
+    ],
+)
+def test_check_openssl_version_ok(version_info):
+    assert check_openssl_version(version_info, "OpenSSL x") is None
+
+
+@pytest.mark.parametrize(
+    "version_info, version_text",
+    [
+        ((3, 5, 0, 9, 0), "OpenSSL 3.5.9 30 Sep 2026"),
+        ((3, 5, 0, 5, 0), "OpenSSL 3.5.5 27 Jan 2026"),
+        ((1, 1, 1, 23, 15), "OpenSSL 1.1.1w  11 Sep 2023"),
+        ((2, 0, 0, 0, 0), "LibreSSL 2.8.3"),
+    ],
+)
+def test_check_openssl_version_too_old(version_info, version_text):
+    message = check_openssl_version(version_info, version_text)
+    assert message is not None
+    assert version_text in message
+    assert "3.5.10" in message
+
+
+@patch("elasticache_info.cli.ElastiCacheClient")
+@patch("elasticache_info.cli.check_openssl_version")
+def test_cli_warns_and_continues_when_openssl_too_old(mock_check, mock_client_cls):
+    """OpenSSL 過舊時 CLI 顯示警告，但仍然繼續查詢。"""
+    mock_check.return_value = "OpenSSL 版本過舊 [test]"
+    mock_client = MagicMock()
+    mock_client.get_elasticache_info.return_value = []
+    mock_client_cls.return_value = mock_client
+
+    result = CliRunner().invoke(app, ["-r", "us-east-1"])
+
+    assert result.exit_code == 0
+    assert "警告" in result.output
+    assert "OpenSSL 版本過舊 [test]" in result.output
+    mock_client.get_elasticache_info.assert_called_once()
+
+
+@patch("elasticache_info.cli.ElastiCacheClient")
+@patch("elasticache_info.cli.check_openssl_version")
+def test_cli_no_warning_when_openssl_ok(mock_check, mock_client_cls):
+    mock_check.return_value = None
+    mock_client = MagicMock()
+    mock_client.get_elasticache_info.return_value = []
+    mock_client_cls.return_value = mock_client
+
+    result = CliRunner().invoke(app, ["-r", "us-east-1"])
+
+    assert result.exit_code == 0
+    assert "警告" not in result.output

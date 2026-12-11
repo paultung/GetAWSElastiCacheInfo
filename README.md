@@ -22,7 +22,8 @@ A CLI tool to query and export AWS ElastiCache cluster information with support 
 - OpenSSL 3.5.10 or higher in the Python interpreter (security requirement).
   `.python-version` pins CPython `3.14.10`. The uv-managed 3.14.10 build from python-build-standalone 20261201 bundles OpenSSL 3.5.10;
   the earlier 20261026 build bundles OpenSSL 3.5.9, and a system Python of the same version can link an older OpenSSL. Check the interpreter with
-  `uv run python -c "import ssl; print(ssl.OPENSSL_VERSION)"`; `tests/test_openssl_baseline.py` also fails when OpenSSL is older than 3.5.10.
+  `uv run python -c "import ssl; print(ssl.OPENSSL_VERSION)"`; `tests/test_openssl_baseline.py` also fails when OpenSSL is older than 3.5.10,
+  and the CLI prints a warning at startup (the query still runs).
   If uv cannot find Python 3.14.10, upgrade uv first (`uv self update`, or reinstall uv with its installer or your package manager), then run `uv python install 3.14.10`.
 - Valid AWS credentials (via AWS CLI or environment variables)
 - Appropriate IAM permissions: `elasticache:Describe*`
@@ -292,7 +293,8 @@ Apache-2.0 license
 - Python 直譯器的 OpenSSL 必須不低於 3.5.10（資安要求）。
   `.python-version` 固定為 CPython `3.14.10`。python-build-standalone 20261201 的 uv 管理 build 內建 OpenSSL 3.5.10；
   較早的 20261026 build 內建 OpenSSL 3.5.9，同版本的系統 Python 也可能連結較舊的 OpenSSL。請用
-  `uv run python -c "import ssl; print(ssl.OPENSSL_VERSION)"` 確認；OpenSSL 低於 3.5.10 時，`tests/test_openssl_baseline.py` 也會失敗。
+  `uv run python -c "import ssl; print(ssl.OPENSSL_VERSION)"` 確認；OpenSSL 低於 3.5.10 時，`tests/test_openssl_baseline.py` 也會失敗，
+  CLI 啟動時也會顯示警告（查詢仍會繼續執行）。
   uv 找不到 Python 3.14.10 時，先升級 uv（`uv self update`，或用安裝程式、套件管理工具重新安裝 uv），再執行 `uv python install 3.14.10`。
 - 有效的 AWS 認證（透過 AWS CLI 或環境變數）
 - 適當的 IAM 權限：`elasticache:Describe*`

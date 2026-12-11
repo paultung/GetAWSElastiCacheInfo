@@ -7,6 +7,7 @@ from typing import Optional
 
 import typer
 from rich.console import Console
+from rich.markup import escape
 from rich.progress import Progress, SpinnerColumn, TextColumn
 from rich.table import Table
 
@@ -15,6 +16,7 @@ from elasticache_info.aws.exceptions import AWSBaseError
 from elasticache_info.formatters.csv_formatter import CSVFormatter
 from elasticache_info.formatters.markdown_formatter import MarkdownFormatter
 from elasticache_info.utils import (
+    check_openssl_version,
     ensure_output_dir,
     parse_engines,
     parse_info_types,
@@ -90,6 +92,12 @@ def main(
     logger = setup_logger(verbose)
 
     try:
+        # Warn (but continue) when the linked OpenSSL is older than required
+        openssl_warning = check_openssl_version()
+        if openssl_warning:
+            console.print(f"[yellow]警告：{escape(openssl_warning)}[/yellow]")
+            logger.warning(openssl_warning)
+
         # Parse and validate parameters
         logger.info("=== AWS ElastiCache Info CLI ===")
         logger.info(f"Region: {region}")
