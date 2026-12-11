@@ -1,8 +1,8 @@
 """確認執行環境的 OpenSSL 版本符合資安要求（不低於 3.5.10）。
 
 boto3 透過 urllib3 使用 Python 內建的 ssl 模組，OpenSSL 版本由 Python 直譯器決定。
-.python-version 固定的 uv 管理 CPython 內建符合要求的 OpenSSL；
-改用其他直譯器時，這個測試會失敗。
+.python-version 只固定 Python 版本，不保證 OpenSSL 版本（較舊的 build 或系統 Python
+可能連結較舊的 OpenSSL），所以用這個測試確認實際連結的 OpenSSL。
 """
 
 import ssl

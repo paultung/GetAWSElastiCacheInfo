@@ -20,8 +20,10 @@ A CLI tool to query and export AWS ElastiCache cluster information with support 
 
 - Python 3.8 or higher (the package itself)
 - OpenSSL 3.5.10 or higher in the Python interpreter (security requirement).
-  `.python-version` pins the uv-managed CPython `3.14.10`, which bundles OpenSSL 3.5.10.
-  Run `uv python install 3.14.10` if uv cannot find it (older uv versions may need `uv self update` first).
+  `.python-version` pins CPython `3.14.10`. The uv-managed 3.14.10 build from python-build-standalone 20261201 bundles OpenSSL 3.5.10;
+  the earlier 20261026 build bundles OpenSSL 3.5.9, and a system Python of the same version can link an older OpenSSL. Check the interpreter with
+  `uv run python -c "import ssl; print(ssl.OPENSSL_VERSION)"`; `tests/test_openssl_baseline.py` also fails when OpenSSL is older than 3.5.10.
+  If uv cannot find Python 3.14.10, upgrade uv first (`uv self update`, or reinstall uv with its installer or your package manager), then run `uv python install 3.14.10`.
 - Valid AWS credentials (via AWS CLI or environment variables)
 - Appropriate IAM permissions: `elasticache:Describe*`
 
@@ -40,6 +42,8 @@ cd GetAWSElastiCacheInfo
 ```
 
 ### Install with pip (Alternative)
+
+> **OpenSSL requirement:** pip does not read `.python-version`. Make sure your Python links OpenSSL 3.5.10 or higher before you install: `python -c "import ssl; print(ssl.OPENSSL_VERSION)"`. The macOS system Python (`/usr/bin/python3`) uses LibreSSL and does not meet this requirement.
 
 ```bash
 pip install -e .
@@ -286,8 +290,10 @@ Apache-2.0 license
 
 - Python 3.8 或更高版本（套件本身）
 - Python 直譯器的 OpenSSL 必須不低於 3.5.10（資安要求）。
-  `.python-version` 固定為 uv 管理的 CPython `3.14.10`，內建 OpenSSL 3.5.10。
-  uv 找不到時，執行 `uv python install 3.14.10`（舊版 uv 可能要先 `uv self update`）。
+  `.python-version` 固定為 CPython `3.14.10`。python-build-standalone 20261201 的 uv 管理 build 內建 OpenSSL 3.5.10；
+  較早的 20261026 build 內建 OpenSSL 3.5.9，同版本的系統 Python 也可能連結較舊的 OpenSSL。請用
+  `uv run python -c "import ssl; print(ssl.OPENSSL_VERSION)"` 確認；OpenSSL 低於 3.5.10 時，`tests/test_openssl_baseline.py` 也會失敗。
+  uv 找不到 Python 3.14.10 時，先升級 uv（`uv self update`，或用安裝程式、套件管理工具重新安裝 uv），再執行 `uv python install 3.14.10`。
 - 有效的 AWS 認證（透過 AWS CLI 或環境變數）
 - 適當的 IAM 權限：`elasticache:Describe*`
 
@@ -306,6 +312,8 @@ cd GetAWSElastiCacheInfo
 ```
 
 ### 使用 pip 安裝（替代方案）
+
+> **OpenSSL 需求：** pip 不會讀取 `.python-version`。安裝前請先確認你的 Python 連結的 OpenSSL 不低於 3.5.10：`python -c "import ssl; print(ssl.OPENSSL_VERSION)"`。macOS 系統內建的 Python（`/usr/bin/python3`）使用 LibreSSL，不符合這個要求。
 
 ```bash
 pip install -e .
